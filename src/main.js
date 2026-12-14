@@ -8,6 +8,13 @@ import { launch, APPS } from './apps/registry.js';
 import { About } from './apps/about.js';
 import { Wallpaper } from './apps/wallpaper.js';
 import { ClipboardView } from './apps/clipboard.js';
+import { Calculator } from './apps/calculator.js';
+import { NotePad } from './apps/notepad.js';
+import { AlarmClock } from './apps/alarm.js';
+import { Puzzle } from './apps/puzzle.js';
+import { Scrapbook } from './apps/scrapbook.js';
+import { KeyCaps } from './apps/keycaps.js';
+import { ControlPanel } from './apps/control.js';
 
 // ---- preferences -------------------------------------------------------
 const KEY = 'hello1984.prefs.v1';
@@ -49,7 +56,16 @@ function show(test, make, rect) {
 }
 const about = () => show(a => a instanceof About, () => new About(), { x: (W - 330) >> 1, y: 60, w: 330, h: 142 });
 const wallpaper = () => show(a => a instanceof Wallpaper, () => new Wallpaper(relief), { x: 300, y: 150, ...Wallpaper.size });
+// Desk accessories: each opens once; choosing it again brings it forward.
+const da = (label, Cls, x, y, ...args) => ({ label, open: () => show(a => a instanceof Cls, () => new Cls(...args), { x, y, ...Cls.size }) });
 const accessories = [
+  da('Alarm Clock', AlarmClock, 290, 28, prefs),
+  da('Calculator', Calculator, 380, 40),
+  da('Control Panel', ControlPanel, 100, 150, prefs),
+  da('Key Caps', KeyCaps, 120, 180),
+  da('Note Pad', NotePad, 260, 120),
+  da('Puzzle', Puzzle, 300, 60),
+  da('Scrapbook', Scrapbook, 150, 60),
   { label: 'Wallpaper', open: wallpaper },
 ];
 

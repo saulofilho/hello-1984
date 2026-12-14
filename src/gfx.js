@@ -131,6 +131,13 @@ export class Gfx {
     if (under) this.fill(x, y + 11 * scale, cx - x - scale, scale, col);
     return cx;
   }
+  // A push button: rounded, label centred; pressed buttons invert.
+  button(x, y, w, h, label, { pressed = false, r = 5, bold = true } = {}) {
+    this.roundRect(x, y, w, h, r, 'k', 1, pressed ? 'k' : 'w');
+    this.text(label, x + ((w - tw(label, bold)) >> 1), y + ((h - 11) >> 1), { col: pressed ? 'w' : 'k', bold });
+  }
+  // Text centred in a box.
+  center(s, x, w, y, o = {}) { return this.text(s, x + ((w - tw(s, o.bold ?? true) * (o.scale ?? 1)) >> 1), y, o); }
   // Words wrapped to a width; returns the lines.
   wrap(s, width, bold = false) {
     const out = [];

@@ -1,9 +1,12 @@
 // Wallpaper (desk accessory): picks the tint of the relief around the screen.
 // Inside the screen there is no colour, so the choices are words and buttons.
 import { TINT_NAMES } from '../relief.js';
+import { daMenus } from './da.js';
 
 const ROW = 16;
+
 export class Wallpaper {
+  get menus() { return daMenus(this); }
   title = 'Wallpaper';
   constructor(relief) { this.relief = relief; }
   static size = { w: 190, h: 19 + 8 + 5 * ROW + 34 };
