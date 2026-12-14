@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hello 1984 — mood board</title>
+<style>
+  :root { --ink: #1d2210; --paper: #f4f6ea; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font: 15px/1.5 ui-monospace, Menlo, monospace; color: var(--ink); background: #222; }
+  #room { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; }
+  main { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 48px 24px 96px; }
+  .card { background: var(--paper); border: 2px solid var(--ink); box-shadow: 6px 6px 0 rgba(0,0,0,.35);
+          padding: 24px 28px; margin: 0 0 28px; }
+  h1 { font-size: 40px; letter-spacing: .04em; margin: 0 0 4px; }
+  h2 { font-size: 18px; text-transform: uppercase; letter-spacing: .12em; margin: 0 0 12px; }
+  p { margin: 0 0 10px; max-width: 72ch; }
+  .tints { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
+  .tints button { font: inherit; font-size: 13px; padding: 6px 10px; border: 2px solid var(--ink); background: #fff; cursor: pointer; }
+  .tints button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .screen-wrap { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; }
+  .bezel { background: #e9e4d4; padding: 22px 22px 40px; border-radius: 14px 14px 6px 6px; border: 2px solid var(--ink); }
+  canvas.screen { display: block; width: 512px; height: 342px; image-rendering: pixelated; border: 2px solid #000; }
+  @media (min-width: 1150px) { canvas.screen { width: 768px; height: 513px; } }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+  .grid figure { margin: 0; }
+  .grid canvas { width: 100%; aspect-ratio: 1; display: block; border: 2px solid var(--ink); }
+  .grid figcaption { font-size: 12px; margin-top: 4px; }
+  ol, ul { margin: 0; padding-left: 22px; }
+  li { margin: 0 0 6px; max-width: 80ch; }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  @media (max-width: 760px) { .split { grid-template-columns: 1fr; } }
+  code { background: rgba(0,0,0,.07); padding: 0 3px; }
+</style>
+</head>
+<body>
+<canvas id="room" aria-hidden="true"></canvas>
+<main>
+  <section class="card">
+    <h1>HELLO 1984</h1>
+    <p>Mood board, phase 0. An ode to the first Macintosh, sibling of <em>Back to 1985</em>.
+       Inside the screen: 1984, one bit, overlapping windows. Around it: 2024, our own icons
+       embossed tone on tone, after the Sequoia “Macintosh” wallpapers collected by Basic Apple Guy.</p>
+    <p>The room behind this page is the relief renderer itself, built from the same 16 × 16
+       bitmaps the system uses. Pick a tint:</p>
+    <div class="tints" id="tints"></div>
+  </section>
+
+  <section class="card">
+    <h2>1 · The screen — 512 × 342, one bit</h2>
+    <div class="screen-wrap">
+      <div class="bezel"><canvas class="screen" id="screen" width="512" height="342"></canvas></div>
+    </div>
+    <p style="margin-top:14px">Sketch, drawn by script at 1 bit: global menu bar with our own symbol menu
+       (a sprout, not a fruit), striped title bars, close box left, grow box right, a Finder window over a
+       Paint window, disk and trash on the desktop, 50 % pattern desktop. Not final art — the direction.</p>
+  </section>
+
+  <section class="card">
+    <h2>2 · The relief — nine tints and a rainbow</h2>
+    <div class="grid" id="swatches"></div>
+  </section>
+
+  <section class="card split">
+    <div>
+      <h2>3 · Inside: 1984</h2>
+      <ul>
+        <li>Black and white only; grey is an 8 × 8 pattern.</li>
+        <li>Windows overlap; one is in front. Move by dragging a dotted outline.</li>
+        <li>One menu bar on top; press, slide, release.</li>
+        <li>Bold 12-px system face and a 9-px small face, drawn by us.</li>
+        <li>Desk accessories float over any app.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>4 · Outside: 2024</h2>
+      <ul>
+        <li>Each pixel of an icon becomes a raised tile.</li>
+        <li>One hue per wallpaper; light from the top left; soft shadow.</li>
+        <li>Icons scattered loosely, a few big, most small.</li>
+        <li>“Dynamic” mode drifts the field very slowly.</li>
+        <li>The same renderer frames the boot card, the site and the GIFs.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>5 · Never break</h2>
+    <ol>
+      <li>512 × 342, integer scaling, no anti-aliasing inside the screen.</li>
+      <li>No colour inside the screen; no flat icon outside it.</li>
+      <li>Stack, don’t tile.</li>
+      <li>All ours: no Apple logo or name in the UI, no traced icons, no copied font. Credit in the credits.</li>
+      <li>The relief is generated from the system’s own bitmaps — one icon set for both worlds.</li>
+      <li>English only. Offline. No build.</li>
+    </ol>
+  </section>
+</main>
+
+<script>
+// ---- our own 16x16 icons (drawn for this project) ----
+const ICONS = {
+  computer: [
+    "..############..","..#..........#..","..#.########.#..","..#.#......#.#..","..#.#......#.#..",
+    "..#.#......#.#..","..#.#......#.#..","..#.########.#..","..#..........#..","..#.......##.#..",
+    "..#..........#..","..############..","..#..........#..","..#.######...#..","..############..","................"],
+  disk: [
+    "##############..","#..#......#..##.","#..#....#.#...##","#..#....#.#....#","#..########....#",
+    "#..............#","#.############.#","#.#..........#.#","#.#.######...#.#","#.#..........#.#",
+    "#.#.#####....#.#","#.#..........#.#","#.#..........#.#","##############.#","................","................"],
+  trash: [
+    "......####......","..############..","................","...##########...","...#.#.##.#.#...",
+    "...#.#.##.#.#...","...#.#.##.#.#...","...#.#.##.#.#...","...#.#.##.#.#...","...#.#.##.#.#...",
+    "...#.#.##.#.#...","...#.#.##.#.#...","...#.#.##.#.#...","...##########...","................","................"],
+  folder: [
+    "................","................",".#####..........","#.....#.........","#......#######..",
+    "#............#..","##############..","#............#..","#............#..","#............#..",
+    "#............#..","#............#..","##############..","................","................","................"],
+  page: [
+    "..########......","..#......##.....","..#......#.#....","..#......####...","..#.........#...",
+    "..#.######.#...","..#.........#...","..#.#######.#...","..#.........#...","..#.#####...#...",
+    "..#.........#...","..#.######..#...","..#.........#...","..###########...","................","................"],
+  brush: [
+    ".............##.","............###.","...........###..","..........###...",".........###....",
+    "........###.....",".......###......","......#.#.......",".....###........","....####........",
+    "...#####........","..#####.........",".#####..........",".###............","................","................"],
+  pencil: [
+    "............##..","...........#..#.","..........#..#..",".........#..#...","........#..#....",
+    ".......#..#.....","......#..#......",".....#..#.......","....#..#........","...#..#.........",
+    "..###.#.........","..##.#..........","..###...........","................","................","................"],
+  clock: [
+    ".....######.....","...##......##...","..#....#.....#..",".#.....#......#.",".#.....#......#.",
+    "#......#.......#","#......#.......#","#......####....#","#..............#","#..............#",
+    ".#............#.",".#............#.","..#..........#..","...##......##...",".....######.....","................"],
+  calc: [
+    "..###########...","..#.........#...","..#.#######.#...","..#.#....##.#...","..#.#######.#...",
+    "..#.........#...","..#.#.#.#.#.#...","..#.........#...","..#.#.#.#.#.#...","..#.........#...",
+    "..#.#.#.#.#.#...","..#.........#...","..#.#.#.###.#...","..###########...","................","................"],
+  sprout: [
+    "................","........##......","......#####.....",".##..######.....","####..####......",
+    "#####..##.......",".####..#........","..##...#........","......##........",".......#........",
+    ".......#........","....#######.....","....#.....#.....",".....#...#......",".....#####......","................"],
+  hand: [
+    "......##........",".....#..#.......",".....#..#.......",".....#..###.....",".....#..#..##...",
+    "..##.#..#..#.#..",".#..##.....#..#.",".#...#........#.","..#...........#.","..#...........#.",
+    "...#..........#.","...#.........#..","....#........#..","....#.......#...",".....########...","................"],
+  heart: [
+    "................","..###.....###...",".#####...#####..","###############.","###############.",
+    "###############.",".#############..","..###########...","...#########....","....#######.....",
+    ".....#####......","......###.......",".......#........","................","................","................"],
+  envelope: [
+    "................","................","###############.","##...........##.","#.#.........#.#.",
+    "#..#.......#..#.","#...#.....#...#.","#....#...#....#.","#.....###.....#.","#.............#.",
+    "#.............#.","###############.","................","................","................","................"],
+  cup: [
+    "....#..#..#.....",".....#..#..#....","....#..#..#.....","................","..##########.....",
+    "..#........####.","..#........#..#.","..#........#..#.","..#........###..","..#........#....",
+    "...#......#.....","....######......","..##########....","................","................","................"],
+  star: [
+    ".......#........",".......#........","......###.......","......###.......","############....",
+    ".###########....","..#########.....","...#######......","...#######......","..####.####.....",
+    "..###...###.....",".##.......##....","................","................","................","................"],
+  puzzle: [
+    "################","#...#...#...#..#","#.1.#.2.#.3.#..#","#...#...#...#..#","################",
+    "#...#...#...#..#","#.4.#.5.#.6.#..#","#...#...#...#..#","################","#...#...#......#",
+    "#.7.#.8.#......#","#...#...#......#","################","................","................","................"],
+};
+const bits = name => ICONS[name].map(r => [...r].map(c => c !== "." ? 1 : 0));
+
+// ---- tints: [hue, sat, light] of the base field ----
+const TINTS = {
+  chartreuse: [72, 55, 56], blue: [222, 52, 40], orange: [30, 72, 52], rust: [14, 55, 42],
+  pink: [340, 62, 70], purple: [266, 42, 48], yellow: [48, 85, 60], grey: [220, 6, 58],
+  teal: [176, 42, 42], rainbow: null,
+};
+const hsl = (h, s, l, a = 1) => `hsla(${h},${s}%,${Math.max(0, Math.min(100, l))}%,${a})`;
+
+// one embossed pixel tile
+function tile(g, x, y, s, h, sat, l) {
+  const e = Math.max(1, Math.round(s * 0.16));
+  g.fillStyle = hsl(h, sat, l - 22, 0.35);               // drop shadow
+  g.fillRect(x + e * 1.5, y + e * 1.5, s, s);
+  g.fillStyle = hsl(h, sat, l - 6);                      // body (a shade below the field)
+  g.fillRect(x, y, s, s);
+  g.fillStyle = hsl(h, sat, l + 10);                     // top + left light
+  g.fillRect(x, y, s, e); g.fillRect(x, y, e, s);
+  g.fillStyle = hsl(h, sat, l - 16);                     // bottom + right shade
+  g.fillRect(x, y + s - e, s, e); g.fillRect(x + s - e, y, e, s);
+}
+
+function relief(g, w, h, tintName, seed = 7, scale = 1) {
+  let r = seed; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  const t = TINTS[tintName];
+  const base = t || [0, 60, 58];
+  const grd = g.createLinearGradient(0, 0, 0, h);
+  if (t) { grd.addColorStop(0, hsl(t[0], t[1], t[2] + 8)); grd.addColorStop(1, hsl(t[0], t[1], t[2] - 6)); }
+  else for (let i = 0; i <= 6; i++) grd.addColorStop(i / 6, hsl(i * 50, 60, 62));
+  g.fillStyle = grd; g.fillRect(0, 0, w, h);
+  const names = Object.keys(ICONS);
+  const cell = 150 * scale;
+  for (let gy = -cell / 2; gy < h + cell / 2; gy += cell * 0.78) {
+    for (let gx = -cell / 2; gx < w + cell / 2; gx += cell * 0.9) {
+      const name = names[Math.floor(rnd() * names.length)];
+      const s = Math.round((rnd() < 0.15 ? 9 : 5 + rnd() * 2) * scale);
+      const ox = gx + rnd() * cell * 0.4, oy = gy + rnd() * cell * 0.4;
+      const hue = t ? t[0] : ((ox / w) * 300 + (oy / h) * 60) % 360;
+      const sat = t ? t[1] : 60, lig = t ? t[2] : 62;
+      bits(name).forEach((row, y) => row.forEach((on, x) => {
+        if (on) tile(g, Math.round(ox + x * s), Math.round(oy + y * s), s, hue, sat, lig);
+      }));
+    }
+  }
+}
+
+// ---- room ----
+const room = document.getElementById("room");
+let current = "chartreuse";
+function paintRoom() {
+  const dpr = window.devicePixelRatio || 1;
+  room.width = innerWidth * dpr; room.height = innerHeight * dpr;
+  const g = room.getContext("2d");
+  relief(g, room.width, room.height, current, 7, dpr);
+  const t = TINTS[current];
+  document.documentElement.style.setProperty("--ink", t ? hsl(t[0], 40, 14) : "#1d1d1d");
+}
+addEventListener("resize", paintRoom);
+
+const tints = document.getElementById("tints");
+for (const name of Object.keys(TINTS)) {
+  const b = document.createElement("button");
+  b.textContent = name; b.setAttribute("aria-pressed", name === current);
+  b.onclick = () => { current = name; [...tints.children].forEach(c => c.setAttribute("aria-pressed", c === b)); paintRoom(); };
+  tints.append(b);
+}
+paintRoom();
+
+// ---- swatches ----
+const sw = document.getElementById("swatches");
+for (const name of Object.keys(TINTS)) {
+  const f = document.createElement("figure"), c = document.createElement("canvas");
+  c.width = c.height = 300;
+  relief(c.getContext("2d"), 300, 300, name, 3 + name.length, 0.6);
+  const cap = document.createElement("figcaption"); cap.textContent = name;
+  f.append(c, cap); sw.append(f);
+}
+
+// ---- 1-bit screen sketch ----
+const scr = document.getElementById("screen").getContext("2d");
+const W = 512, H = 342;
+const px = (x, y, on = 1) => { scr.fillStyle = on ? "#000" : "#fff"; scr.fillRect(x, y, 1, 1); };
+const rect = (x, y, w, h, on = 1) => { scr.fillStyle = on ? "#000" : "#fff"; scr.fillRect(x, y, w, h); };
+const frame = (x, y, w, h) => { rect(x, y, w, 1); rect(x, y + h - 1, w, 1); rect(x, y, 1, h); rect(x + w - 1, y, 1, h); };
+const icon = (name, x, y, k = 2) => bits(name).forEach((row, j) => row.forEach((on, i) => on && rect(x + i * k, y + j * k, k, k)));
+// desktop 50% pattern
+for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) px(x, y, (x + y) % 2);
+// menu bar
+rect(0, 0, W, 20, 0); rect(0, 20, W, 1);
+icon("sprout", 10, 2, 1);
+scr.font = "bold 12px ui-monospace, Menlo, monospace"; scr.fillStyle = "#000"; scr.textBaseline = "middle";
+["File", "Edit", "View", "Special"].reduce((x, s) => (scr.fillText(s, x, 11), x + scr.measureText(s).width + 16), 36);
+// window helper
+function win(x, y, w, h, title, active) {
+  rect(x + 1, y + 1, w, h);                    // 1-px shadow
+  rect(x, y, w, h, 0); frame(x, y, w, h);
+  rect(x, y + 19, w, 1);
+  if (active) for (let i = 3; i < 17; i += 2) rect(x + 2, y + i, w - 4, 1);
+  scr.font = "bold 12px ui-monospace, Menlo, monospace";
+  const tw = scr.measureText(title).width + 12;
+  rect(x + (w - tw) / 2, y + 2, tw, 16, 0);
+  scr.fillStyle = "#000"; scr.fillText(title, x + (w - tw) / 2 + 6, y + 10);
+  if (active) { rect(x + 8, y + 4, 12, 12, 0); frame(x + 8, y + 4, 12, 12); }
+  rect(x + w - 16, y + 20, 1, h - 20); rect(x, y + h - 16, w, 1);
+  frame(x + w - 16, y + h - 16, 16, 16); frame(x + w - 12, y + h - 12, 7, 7); frame(x + w - 9, y + h - 9, 6, 6);
+}
+// back window: Paint
+win(30, 40, 300, 230, "Untitled Picture", false);
+rect(31, 60, 40, 194, 0); rect(70, 60, 1, 194);
+["brush", "pencil", "star", "heart"].forEach((n, i) => icon(n, 42, 68 + i * 24, 1));
+scr.beginPath(); scr.lineWidth = 1; scr.strokeStyle = "#000";
+for (let a = 0; a < 6.28; a += 0.01) { const x = 190 + Math.cos(a) * 60, y = 150 + Math.sin(a) * 45; px(Math.round(x), Math.round(y)); }
+for (let y = 0; y < 60; y++) for (let x = 0; x < 80; x++) if ((x % 4 === 0 && y % 4 === 0) || (x % 4 === 2 && y % 4 === 2)) px(140 + x, 175 + y);
+// front window: Finder
+win(180, 96, 256, 190, "Desk", true);
+scr.font = "10px ui-monospace, Menlo, monospace";
+[["folder", "Letters"], ["page", "Note"], ["page", "Hello"], ["folder", "Pictures"], ["calc", "Calculator"], ["clock", "Alarm"]]
+  .forEach(([n, label], i) => {
+    const x = 192 + (i % 3) * 78, y = 118 + Math.floor(i / 3) * 72;
+    icon(n, x + 18, y, 2); scr.fillStyle = "#000"; scr.fillText(label, x + 34 - scr.measureText(label).width / 2, y + 42);
+  });
+// desktop icons
+const deskIcon = (n, label, x, y) => {
+  icon(n, x, y, 2); scr.font = "10px ui-monospace, Menlo, monospace";
+  const tw = scr.measureText(label).width + 4; rect(x + 16 - tw / 2, y + 34, tw, 12, 0);
+  scr.fillStyle = "#000"; scr.fillText(label, x + 18 - tw / 2, y + 40);
+};
+deskIcon("disk", "System", 450, 32);
+deskIcon("disk", "Desk", 450, 92);
+deskIcon("trash", "Trash", 450, 290);
+// pointer
+const arrow = ["#", "##", "#.#", "#..#", "#...#", "#....#", "#.....#", "#......#", "#.......#", "#....####", "#.#..#", "##.#..#", "#..#..#", "....#..#", "....####"];
+arrow.forEach((row, j) => [...row].forEach((c, i) => c !== " " && rect(300 + i, 200 + j, 1, 1, c === "#")));
+</script>
+</body>
+</html>
