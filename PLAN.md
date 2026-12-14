@@ -85,11 +85,11 @@ machine slowly drifts, like the Sequoia dynamic wallpaper.
 |---|---|---|
 | **0** | Plan + mood board (this file and `moodboard/`) | You approve the visual direction and the name |
 | **1** ✅ | Core: canvas, scaling, system font, cursor, stacking WM (drag, grow, close, z-order), menu bar, alerts; relief wallpaper around the screen | Drag 3 overlapping windows around and the relief renders in all tints |
-| **2** | **Finder**: desktop icons, disks, trash, icon/list views, virtual FS | Open a disk, drag a file into a folder, throw one away, empty the trash |
-| **3** | Desk accessories: Calculator, Note Pad, Alarm Clock, Puzzle, Scrapbook, Key Caps, Control Panel, Wallpaper | Each works while overlapping another app |
-| **4** | Paint and Write | Draw a picture in Paint, paste it into a Write letter, save both |
-| **5** | The ode: boot (relief card → our boot face → desktop), a guided **Tour**, a small game, credits, original music | The Tour plays on its own from start to end |
-| **6** | Release: GitHub Pages, README, GIFs (in relief frames) | Public link works |
+| **2** ✅ | **Finder**: desktop icons, disks, trash, icon/list views, virtual FS | Open a disk, drag a file into a folder, throw one away, empty the trash |
+| **3** ✅ | Desk accessories: Calculator, Note Pad, Alarm Clock, Puzzle, Scrapbook, Key Caps, Control Panel, Wallpaper | Each works while overlapping another app |
+| **4** ✅ | Paint and Write | Draw a picture in Paint, paste it into a Write letter, save both |
+| **5** ✅ | The ode: boot (relief card → our boot face → desktop), a guided **Tour**, a small game, credits, original music | The Tour plays on its own from start to end |
+| **6** ✅ | Release: GitHub Pages, README, GIFs (in relief frames) | Public link works |
 
 ## 5a. Phase 1 notes (done 2026-12-14)
 
@@ -110,7 +110,27 @@ machine slowly drifts, like the Sequoia dynamic wallpaper.
 ## 6. Open decisions
 
 1. ~~**Name**~~ Decided: *Hello 1984* (approved 2026-12-14).
-2. **Default tint** for the relief — chartreuse (as in the Sequoia dynamic wallpaper) is
-   the mood board's default.
-3. **Game for Phase 5** — a sliding puzzle already ships as a desk accessory; a second game
-   (e.g. our own take on a card or tile game) is optional.
+2. ~~**Default tint**~~ Decided: chartreuse, as in the mood board.
+3. ~~**Game for Phase 5**~~ Decided: the Puzzle desk accessory is the game; no second one.
+
+## 7. Phases 2–6 notes (done 2026-12-14, version 1.0)
+
+- **2 — Finder.** `fs.js`: System (built in, locked, 400K) and Desk (localStorage
+  `hello1984.desk.v1`, 800K) plus a Trash that remembers origins (Put Back). Same-disk drags
+  move, cross-disk drags copy. `finder.js`: desktop icons (`hello1984.deskicons.v1`), folder
+  windows by icon/name/date/size/kind, positions saved on Desk, Get Info, Rename, Duplicate,
+  New Folder, Empty Trash, Erase Desk. `dialogs.js`: alert, prompt (text field), picker (list).
+  WM gained double-click, icon ghost drags, zooming rectangles, click-through for folders.
+- **3 — Desk accessories** in `src/apps/`: alarm, calculator, control (desktop pattern
+  editor, volume, double-click speed), keycaps, notepad (`hello1984.notepad.v1`), puzzle,
+  scrapbook (`hello1984.scrapbook.v1`), wallpaper; shared `da.js` menus.
+- **4 — Paint and Write.** Paint ported from Back to 1985 (FatBits added, 400 × 300, pictures
+  on the shared Clipboard as `{kind:'pict'}`); Write on `editor.js` (per-character styles
+  b/i/u/L, per-paragraph alignment, inline pictures). Done-when met: a Paint selection pasted
+  into a Write letter, both saved on Desk.
+- **5 — The ode.** `screens.js` boot (sprout on a small screen → "Hello." box; `?noboot`
+  skips) and credits (About ▸ Credits, end of Tour); `music.js` original waltz in F and a
+  two-note start-up chime; `tour.js` drives the real WM through an overlay (Finder,
+  Calculator, Paint, Copy, Write, Paste, Wallpaper tints). Verified to run start to end.
+- **6 — Release.** README, `media/` GIFs and stills recorded from the canvas inside a relief
+  frame (ffmpeg, 2× nearest neighbour), `favicon.svg`, og card, `.nojekyll`.

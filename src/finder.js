@@ -305,8 +305,10 @@ export class FolderWindow {
     const used = vol === 'Trash' ? `${kb(sizeOf(fs.node(['Trash'])))} in Trash` : `${kb(fs.used(vol))} in disk`;
     const free = vol === 'Trash' ? '' : `${kb(fs.free(vol))} available`;
     g.text(n, c.x + 8, c.y + 4, { bold: false });
-    g.text(used, c.x + ((c.w - tw(used, false)) >> 1), c.y + 4, { bold: false });
     if (free) g.text(free, c.x + c.w - tw(free, false) - 8, c.y + 4, { bold: false });
+    // the middle figure only when it has room between the other two
+    const ux = c.x + ((c.w - tw(used, false)) >> 1);
+    if (ux > c.x + 14 + tw(n, false) && ux + tw(used, false) < c.x + c.w - tw(free, false) - 30) g.text(used, ux, c.y + 4, { bold: false });
     g.hline(c.x, c.y + HEAD - 4, c.w); g.hline(c.x, c.y + HEAD - 2, c.w);
     if (fs.locked(this.path)) g.icon(['..##..', '.#..#.', '.#..#.', '######', '######', '######', '######'], c.x + c.w - 10 - tw(free, false) - 14, c.y + 6);
     const sel = this.finder.sel?.win === this ? this.finder.sel.name : null;
