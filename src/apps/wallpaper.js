@@ -10,6 +10,7 @@ export class Wallpaper {
   title = 'Wallpaper';
   constructor(relief) { this.relief = relief; }
   static size = { w: 190, h: 19 + 8 + 5 * ROW + 34 };
+  tintPoint(name) { const i = TINT_NAMES.indexOf(name); return [10 + (i >= 5 ? 90 : 0) + 24, 8 + (i % 5) * ROW + 7]; }
   hit(x, y) {
     if (y >= 8 && y < 8 + 5 * ROW) return { tint: TINT_NAMES[Math.floor((y - 8) / ROW) + (x >= 92 ? 5 : 0)] };
     if (y >= 8 + 5 * ROW + 10 && y < 8 + 5 * ROW + 26) return { drift: true };

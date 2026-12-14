@@ -134,7 +134,11 @@ export class WM {
   ghost(rects, x, y, onDrop) { this.track = { kind: 'ghost', rects, sx: x, sy: y, dx: 0, dy: 0, onDrop, moved: false }; }
 
   // ---- input ----------------------------------------------------------
+  // The overlay (the Tour) sits on top of a live desk: real input goes to it,
+  // and it drives the desk itself by setting passing while it acts.
+  blocked() { return this.overlay && !this.overlay.passing; }
   move(x, y) {
+    if (this.blocked()) return;
     const m = this.mouse; m.x = x; m.y = y; m.in = true; this.dirty = true;
     if (this.layer) { this.layer.move?.(x, y); return; }
     if (this.dlg) { this.dlg.move?.(x, y, m.down); return; }
@@ -164,6 +168,7 @@ export class WM {
   }
 
   down(x, y, info = {}) {
+    if (this.blocked()) { this.overlay.down?.(); return; }
     this.mouse.down = true; this.dirty = true; this.shift = !!info.shift;
     info.double = this.dbl(x, y);
     if (this.layer) { this.layer.down?.(x, y, info); return; }
@@ -191,6 +196,7 @@ export class WM {
     }
   }
   up(x, y) {
+    if (this.blocked()) return;
     this.mouse.down = false; this.dirty = true;
     const t = this.track;
     if (this.layer) { this.layer.up?.(x, y); return; }
@@ -243,6 +249,7 @@ export class WM {
 
   // ---- keyboard and clipboard ----------------------------------------
   key(e) {
+    if (this.blocked()) { this.overlay.key?.(e); return true; }
     if (this.layer) { this.layer.key?.(e); return true; }
     if (this.dlg) { this.dlg.key?.(e); this.dirty = true; return true; }
     if (e.key === 'Escape' && this.menu) { this.menu = null; this.dirty = true; return true; }
@@ -252,7 +259,7 @@ export class WM {
   }
   // ⌘/Ctrl + letter: find the menu item that owns it and flash its title.
   shortcut(e) {
-    if (this.layer) return false;
+    if (this.layer || this.blocked()) return false;
     if (this.dlg) return this.dlg.shortcut?.(e) ?? false;
     const k = e.key.toUpperCase();
     const ts = this.titles();
@@ -285,6 +292,7 @@ export class WM {
     }
     for (const w of this.wins) if (w.app.tick?.()) this.dirty = true;
     if (this.layer?.tick?.()) this.dirty = true;
+    if (this.overlay?.tick?.()) this.dirty = true;
     if (this.dlg?.tick?.()) this.dirty = true;
     if (this.flash && performance.now() > this.flash.until) { this.flash = null; this.dirty = true; }
     if (this.zooms.length) { this.zoomT++; this.zooms = this.zooms.filter(z => z.at > this.zoomT - 3); this.dirty = true; }
@@ -310,6 +318,7 @@ export class WM {
     if (t?.kind === 'grow') g.xorFrame(t.w.x, t.w.y, t.nw, t.nh);
     if (t?.kind === 'ghost' && t.moved) for (const r of t.rects) g.xorFrame(r.x + t.dx, r.y + t.dy, r.w, r.h);
     for (const z of this.zooms) if (z.at <= this.zoomT && z.at > this.zoomT - 3) g.xorFrame(z.x, z.y, z.w, z.h);
+    this.overlay?.draw(g);
     this.corners();
     if (this.mouse.in) {
       const m = this.mouse;

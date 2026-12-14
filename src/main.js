@@ -15,6 +15,9 @@ import { Puzzle } from './apps/puzzle.js';
 import { Scrapbook } from './apps/scrapbook.js';
 import { KeyCaps } from './apps/keycaps.js';
 import { ControlPanel } from './apps/control.js';
+import { Boot, Credits } from './screens.js';
+import { startTour } from './tour.js';
+import { hello } from './music.js';
 
 // ---- preferences -------------------------------------------------------
 const KEY = 'hello1984.prefs.v1';
@@ -32,7 +35,7 @@ paintCss();
 
 // ---- sound: one short square-wave beep -----------------------------------
 let ac;
-export function audio() { ac ??= new AudioContext(); if (ac.state === 'suspended') ac.resume(); return ac; }
+export function audio() { try { ac ??= new AudioContext(); if (ac.state === 'suspended') ac.resume(); } catch { /* no audio */ } return ac; }
 function beep() {
   if (!prefs.volume) { flashMenuBar(); return; }
   try {
@@ -86,7 +89,9 @@ const offset = (rect, id) => {
   return { ...rect, x: rect.x + n * 16, y: rect.y + n * 14 };
 };
 export const env = {
-  beep, about, prefs, relief,
+  beep, about, prefs, relief, audio,
+  get finder() { return finder; },
+  credits: () => { wm.layer = new Credits(() => { wm.layer = null; wm.dirty = true; }); wm.dirty = true; },
   accessories: () => accessories,
   deskMenus: () => finder.menus(),
   get desk() { return finder.desk; },
@@ -104,7 +109,7 @@ export const env = {
   launchApp(id) { const a = APPS[id]; if (a?.run) a.run(); else if (a) { const app = a.make(); wm.open(app, offset(a.rect, id)); } },
   showClipboard: () => show(a => a instanceof ClipboardView, () => new ClipboardView(), { x: 40, y: 200, w: 300, h: 120 }),
   clipChanged: () => { wm.dirty = true; },
-  restart: () => boot(),
+  restart: quiet => boot(quiet),
   shutDown: () => {
     const go = () => { wm.layer = ShutDown; wm.dirty = true; };
     const dirty = wm.wins.filter(w => w.app.dirty);
@@ -115,12 +120,15 @@ export const env = {
 };
 export const getWM = () => wm;
 
-export function boot() {
+APPS.tour = { run: () => startTour(wm, env) };
+
+export function boot(quiet = false) {
   wm = new WM(g, env);
   finder = new Finder(wm, env);
   fs.onchange = () => { wm.dirty = true; };
   finder.open(['System']);
   env.launch(['System', 'Read Me']);
+  if (!quiet) wm.layer = new Boot(() => { wm.layer = null; wm.dirty = true; }, () => hello(audio(), prefs.volume));
   window.wm = wm; window.fs = fs; window.finder = finder; // handy from the console
 }
 
@@ -162,6 +170,6 @@ document.addEventListener('copy', e => { const t = wm.copy(false); if (t != null
 document.addEventListener('cut', e => { const t = wm.copy(true); if (t != null) { e.clipboardData.setData('text/plain', t); e.preventDefault(); } });
 document.addEventListener('paste', e => { wm.paste(e.clipboardData.getData('text/plain')); e.preventDefault(); });
 
-boot();
+boot(new URLSearchParams(location.search).has('noboot'));
 setInterval(() => wm.tick(), 80);
 (function loop() { if (wm.dirty) wm.draw(); requestAnimationFrame(loop); })();

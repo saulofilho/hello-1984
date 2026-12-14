@@ -17,6 +17,11 @@ export class Calculator {
   menuPaste() { if (this.canPaste()) { this.cur = this.wm.clip.text.trim(); this.fresh = true; } }
   onCopy() { this.menuCopy(); return this.cur; }
   onPaste(t) { if (/^-?\d*\.?\d+$/.test(t.trim())) { this.cur = t.trim(); this.fresh = true; } }
+  // where a key sits, in client coordinates (the Tour aims with this)
+  keyPoint(k) {
+    for (let r = 0; r < 5; r++) { const c = KEYS[r].indexOf(k); if (c >= 0) return [PAD + c * (KW + GAP) + KW / 2, PAD + DISP + 6 + r * (KH + GAP) + KH / 2]; }
+    return [0, 0];
+  }
   keyAt(x, y) {
     const r = Math.floor((y - PAD - DISP - 6) / (KH + GAP)), c = Math.floor((x - PAD) / (KW + GAP));
     if (r < 0 || r > 4 || c < 0 || c > 3) return null;
