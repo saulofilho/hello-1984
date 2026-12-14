@@ -1,11 +1,13 @@
 // Which program runs an application file, and which opens each kind of document.
 import { fs, FsError } from '../fs.js';
 import { Write } from './write.js';
+import { Paint } from './paint.js';
 
 export const APPS = {
   write: { make: () => new Write(), rect: { x: 30, y: 30, w: 400, h: 270 } },
+  paint: { make: () => new Paint(), rect: { x: 8, y: 26, w: 440, h: 300 } },
 };
-const OPENERS = { write: 'write', text: 'write' };
+const OPENERS = { write: 'write', text: 'write', paint: 'paint' };
 export const registerApp = (id, make, rect) => { APPS[id] = { make, rect }; };
 export const registerOpener = (kind, id) => { OPENERS[kind] = id; };
 
