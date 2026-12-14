@@ -115,6 +115,22 @@ export class Gfx {
     }
     return x;
   }
+  // Styled text (Write): bold strikes twice, italic leans the top rows right,
+  // underline sits under the baseline. Returns the x after the text.
+  styled(s, x, y, { col = 'k', bold = false, italic = false, under = false, scale = 1 } = {}) {
+    if (!italic) { const e = this.text(s, x, y, { col, bold, scale }); if (under) this.fill(x, y + 11 * scale, e - x - scale, scale, col); return e; }
+    const a = this.font[col] ??= atlas(INK[col] ?? col), q = this.idx.get('?');
+    let cx = x;
+    for (const ch of s) {
+      const k = this.idx.has(ch) ? ch : '?', i = this.idx.get(k), w = glyphW(k);
+      for (const [y0, y1, dx] of [[0, 4, 2], [4, 8, 1], [8, LINE, 0]])
+        for (const b of bold ? [0, scale] : [0])
+          this.g.drawImage(a, i * CELL, y0, w, y1 - y0, cx + dx * scale + b, y + y0 * scale, w * scale, (y1 - y0) * scale);
+      cx += adv(k, bold) * scale;
+    }
+    if (under) this.fill(x, y + 11 * scale, cx - x - scale, scale, col);
+    return cx;
+  }
   // Words wrapped to a width; returns the lines.
   wrap(s, width, bold = false) {
     const out = [];

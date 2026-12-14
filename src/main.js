@@ -1,15 +1,18 @@
 // Boot: the room (relief), the machine (512 × 342 canvas) and the desk.
 import { Gfx, W, H, tw } from './gfx.js';
-import { WM, MENUBAR } from './wm.js';
+import { WM } from './wm.js';
 import { Relief } from './relief.js';
+import { Finder } from './finder.js';
+import { fs } from './fs.js';
+import { launch, APPS } from './apps/registry.js';
 import { About } from './apps/about.js';
-import { ReadMe } from './apps/readme.js';
 import { Wallpaper } from './apps/wallpaper.js';
+import { ClipboardView } from './apps/clipboard.js';
 
 // ---- preferences -------------------------------------------------------
 const KEY = 'hello1984.prefs.v1';
-const prefs = Object.assign({ tint: 'chartreuse', drift: true }, JSON.parse(localStorage.getItem(KEY) || '{}'));
-prefs.save = () => localStorage.setItem(KEY, JSON.stringify({ tint: prefs.tint, drift: prefs.drift }));
+const prefs = Object.assign({ tint: 'chartreuse', drift: true, pattern: 'gray', dbl: 450, volume: 3, blink: 6 }, JSON.parse(localStorage.getItem(KEY) || '{}'));
+prefs.save = () => { const { save, ...rest } = prefs; localStorage.setItem(KEY, JSON.stringify(rest)); };
 
 // ---- the room ------------------------------------------------------------
 const relief = new Relief(document.getElementById('room'), prefs);
@@ -17,24 +20,27 @@ const paintCss = () => {
   const c = relief.colors(), s = document.documentElement.style;
   s.setProperty('--bezel', c.bezel); s.setProperty('--edge', c.edge);
 };
-relief.onchange = () => { paintCss(); wm.dirty = true; };
+relief.onchange = () => { paintCss(); if (wm) wm.dirty = true; };
 paintCss();
 
 // ---- sound: one short square-wave beep -----------------------------------
 let ac;
+export function audio() { ac ??= new AudioContext(); if (ac.state === 'suspended') ac.resume(); return ac; }
 function beep() {
+  if (!prefs.volume) { flashMenuBar(); return; }
   try {
-    ac ??= new AudioContext();
-    const o = ac.createOscillator(), v = ac.createGain();
-    o.type = 'square'; o.frequency.value = 740; v.gain.value = 0.05;
-    o.connect(v).connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.12);
+    const a = audio(), o = a.createOscillator(), v = a.createGain();
+    o.type = 'square'; o.frequency.value = 740; v.gain.value = 0.012 * prefs.volume;
+    o.connect(v).connect(a.destination); o.start(); o.stop(a.currentTime + 0.12);
   } catch { /* no sound, no matter */ }
 }
+// with the volume at zero, the menu bar blinks instead
+function flashMenuBar() { wm.flash = { i: -1, until: 0 }; wm.g.invert(0, 0, W, 19); setTimeout(() => { wm.dirty = true; }, 120); }
 
 // ---- the desk ------------------------------------------------------------
 const cv = document.getElementById('screen');
 const g = new Gfx(cv);
-let wm;
+let wm, finder;
 
 // Open an app, or bring its window forward if one is already open.
 function show(test, make, rect) {
@@ -42,8 +48,10 @@ function show(test, make, rect) {
   if (w) wm.select(w); else wm.open(make(), rect);
 }
 const about = () => show(a => a instanceof About, () => new About(), { x: (W - 330) >> 1, y: 60, w: 330, h: 142 });
-const wallpaper = () => show(a => a instanceof Wallpaper, () => new Wallpaper(relief), { x: 310, y: 150, ...Wallpaper.size });
-const readme = () => show(a => a instanceof ReadMe, () => new ReadMe(), { x: 20, y: 34, w: 300, h: 220 });
+const wallpaper = () => show(a => a instanceof Wallpaper, () => new Wallpaper(relief), { x: 300, y: 150, ...Wallpaper.size });
+const accessories = [
+  { label: 'Wallpaper', open: wallpaper },
+];
 
 const ShutDown = {
   draw(g) {
@@ -52,48 +60,53 @@ const ShutDown = {
     g.text(s, (W - tw(s)) >> 1, (H >> 1) - 16, { col: 'w' });
     g.text(t, (W - tw(t, false)) >> 1, (H >> 1) + 2, { col: 'w', bold: false });
   },
+  cursor: false,
   down() { boot(); },
 };
 
-const env = {
-  beep,
-  about,
-  accessories: () => [
-    { label: 'Read Me', open: readme },
-    { label: 'Wallpaper', open: wallpaper },
-  ],
-  deskMenus: () => [
-    { label: 'File', items: () => [
-      { label: 'Open', disabled: true },
-      { label: 'Close', disabled: !wm.front, action: () => wm.close(wm.front) },
-      '-',
-      { label: 'Get Info', disabled: true },
-    ] },
-    { label: 'Edit', items: [
-      { label: 'Undo', key: 'Z', disabled: true }, '-',
-      { label: 'Cut', key: 'X', disabled: true }, { label: 'Copy', key: 'C', disabled: true },
-      { label: 'Paste', key: 'V', disabled: true }, { label: 'Clear', disabled: true },
-    ] },
-    { label: 'Special', items: () => [
-      { label: 'Clean Up Windows', disabled: !wm.wins.length, action: () => wm.cleanUp() },
-      '-',
-      { label: 'Restart', action: () => boot() },
-      { label: 'Shut Down…', action: () => wm.alert('Shut down now? Windows that are open will be closed.', [
-        { label: 'Cancel', cancel: true },
-        { label: 'Shut Down', def: true, action: () => { wm.layer = ShutDown; wm.dirty = true; } },
-      ]) },
-    ] },
-  ],
+// stagger windows of the same program so they never land exactly on top
+const offset = (rect, id) => {
+  const n = wm.wins.filter(w => w.app.appId === id).length;
+  return { ...rect, x: rect.x + n * 16, y: rect.y + n * 14 };
 };
+export const env = {
+  beep, about, prefs, relief,
+  accessories: () => accessories,
+  deskMenus: () => finder.menus(),
+  get desk() { return finder.desk; },
+  deskPattern: () => prefs.pattern,
+  dblTime: () => prefs.dbl,
+  busy: () => false,
+  launch(path, from) {
+    const open = wm.find(a => a.path && a.path.join(':') === path.join(':') && a.appId);
+    if (open) { wm.select(open); return; }
+    const r = launch(path);
+    if (r.error) wm.alert(r.error, undefined, 'sorry');
+    else if (r.run) r.run();
+    else wm.open(r.app, offset(r.rect, r.app.appId), from);
+  },
+  launchApp(id) { const a = APPS[id]; if (a?.run) a.run(); else if (a) { const app = a.make(); wm.open(app, offset(a.rect, id)); } },
+  showClipboard: () => show(a => a instanceof ClipboardView, () => new ClipboardView(), { x: 40, y: 200, w: 300, h: 120 }),
+  clipChanged: () => { wm.dirty = true; },
+  restart: () => boot(),
+  shutDown: () => {
+    const go = () => { wm.layer = ShutDown; wm.dirty = true; };
+    const dirty = wm.wins.filter(w => w.app.dirty);
+    if (!dirty.length) return wm.alert('Shut down now? Windows that are open will be closed.', [{ label: 'Cancel', cancel: true }, { label: 'Shut Down', def: true, action: go }]);
+    dirty[0].app.guard(() => { wm.closeNow(dirty[0].win); env.shutDown(); });
+  },
+  addAccessory: a => accessories.push(a),
+};
+export const getWM = () => wm;
 
-function boot() {
+export function boot() {
   wm = new WM(g, env);
-  readme();
-  wallpaper();
-  about();
-  window.wm = wm; // handy from the console
+  finder = new Finder(wm, env);
+  fs.onchange = () => { wm.dirty = true; };
+  finder.open(['System']);
+  env.launch(['System', 'Read Me']);
+  window.wm = wm; window.fs = fs; window.finder = finder; // handy from the console
 }
-boot();
 
 // ---- integer scaling: 1×, 2×, 3×… (phones shrink to fit) ------------------
 const machine = document.getElementById('machine');
@@ -119,10 +132,20 @@ cv.addEventListener('pointermove', e => wm.move(...pos(e)));
 cv.addEventListener('pointerup', e => wm.up(...pos(e)));
 cv.addEventListener('pointerleave', () => { wm.mouse.in = false; wm.dirty = true; });
 cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = pos(e); wm.wheel(x, y, Math.sign(e.deltaY)); }, { passive: false });
 addEventListener('keydown', e => {
-  if (e.metaKey || e.ctrlKey) { if (wm.shortcut(e)) e.preventDefault(); return; }
+  if (e.metaKey || e.ctrlKey) {
+    // ⌘C, ⌘X and ⌘V go through the browser's own copy/cut/paste events
+    if (['c', 'x', 'v'].includes(e.key.toLowerCase())) return;
+    if (wm.shortcut(e)) e.preventDefault();
+    return;
+  }
   if (wm.key(e)) e.preventDefault();
 });
+document.addEventListener('copy', e => { const t = wm.copy(false); if (t != null) { e.clipboardData.setData('text/plain', t); e.preventDefault(); } });
+document.addEventListener('cut', e => { const t = wm.copy(true); if (t != null) { e.clipboardData.setData('text/plain', t); e.preventDefault(); } });
+document.addEventListener('paste', e => { wm.paste(e.clipboardData.getData('text/plain')); e.preventDefault(); });
 
+boot();
 setInterval(() => wm.tick(), 80);
 (function loop() { if (wm.dirty) wm.draw(); requestAnimationFrame(loop); })();
